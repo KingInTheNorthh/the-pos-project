@@ -27,9 +27,13 @@ export function AIAnalyticsDashboard() {
     setLoading(true)
     try {
       const res = await fetch('/api/ai/analyze', { method: 'POST' })
+
       if (!res.ok) {
-        throw new Error('Failed to fetch AI analysis')
+        const text = await res.text().catch(() => '')
+        console.error('AI analytics request failed:', res.status, text)
+        throw new Error('AI analytics is unavailable right now')
       }
+
       const data = await res.json()
       setAnalysis(data)
     } catch (error: any) {

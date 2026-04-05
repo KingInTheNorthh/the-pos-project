@@ -140,7 +140,7 @@ export function PaymentModal({ isOpen, onClose }: PaymentModalProps) {
       toast.error('Please enter customer phone number')
       return
     }
-    if (paystackProvider === 'Telecel' && !paystackVoucher) {
+    if (paystackProvider.toLowerCase() === 'telecel' && !paystackVoucher) {
       toast.error('Please enter Telecel Voucher Code (Dial *110#)')
       return
     }
@@ -196,6 +196,33 @@ export function PaymentModal({ isOpen, onClose }: PaymentModalProps) {
       toast.error('Error connecting to Paystack')
     } finally {
       setIsPaystackInitializing(false)
+    }
+  }
+
+  const submitPaystackOtp = async () => {
+    if (!paystackRef) {
+      toast.error('No active Paystack transaction')
+      return
+    }
+    if (!paystackVoucher) {
+      toast.error('Enter the 6-digit code from the SMS')
+      return
+    }
+
+    try {
+      const response = await fetch('/api/paystack/submit-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reference: paystackRef, otp: paystackVoucher })
+      })
+      const data = await response.json()
+      if (!data.status) {
+        toast.error(data.message || 'Code submission failed')
+        return
+      }
+      toast.success('Code submitted! Waiting for confirmation...')
+    } catch (err) {
+      toast.error('Failed to submit code to Paystack')
     }
   }
 
@@ -278,6 +305,12 @@ export function PaymentModal({ isOpen, onClose }: PaymentModalProps) {
     const activeShift = useShiftStore.getState().currentShift
     if (!activeShift) {
       toast.error('You must open a shift before making a sale!')
+      return
+    }
+
+    // Prevent completing sale while a Paystack transaction is still pending
+    if (paystackRef && !isPaystackPaid) {
+      toast.error('Waiting for Paystack confirmation. Ask the customer to approve on their phone or cancel Paystack before completing the sale.')
       return
     }
     
@@ -683,8 +716,32 @@ export function PaymentModal({ isOpen, onClose }: PaymentModalProps) {
                         <div className="text-center space-y-2">
                           <h4 className="font-bold text-primary animate-pulse uppercase tracking-widest">Waiting for Customer...</h4>
                           <p className="text-xs text-muted-foreground px-6">
-                            A payment prompt has been sent to <span className="font-bold">{paystackPhone}</span>. 
-                            Ask the customer to enter their PIN to authorize the transaction.
+                            A payment prompt or SMS has been sent to <span className="font-bold">{paystackPhone}</span>.
+                            If the customer receives an SMS like
+                            <span className="font-mono"> "Enter code 123456 to pay..."</span>, ask them to read the code to you
+                            and enter it below so Paystack can complete the charge.
+                          </p>
+                        </div>
+                        <div className="w-full max-w-xs space-y-2">
+                          <Label className="text-[10px] font-semibold">SMS Code from Customer Phone</Label>
+                          <div className="flex gap-2">
+                            <Input
+                              className="h-9 text-sm"
+                              placeholder="6-digit code"
+                              value={paystackVoucher}
+                              onChange={(e) => setPaystackVoucher(e.target.value)}
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="h-9"
+                              onClick={submitPaystackOtp}
+                            >
+                              Send Code
+                            </Button>
+                          </div>
+                          <p className="text-[10px] text-muted-foreground">
+                            Use this when there is no pending approval on the phone and only an SMS code is received.
                           </p>
                         </div>
                         <Button 

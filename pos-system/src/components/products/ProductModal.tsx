@@ -235,7 +235,6 @@ export function ProductModal({
                         type="number"
                         step="0.01"
                         {...field}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value))}
                       />
                     </FormControl>
                     <FormMessage />
@@ -254,7 +253,6 @@ export function ProductModal({
                         type="number"
                         step="0.01"
                         {...field}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value))}
                       />
                     </FormControl>
                     <FormMessage />
@@ -312,7 +310,6 @@ export function ProductModal({
                       <Input
                         type="number"
                         {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value))}
                         disabled={!!product} // Quantity should be adjusted via Inventory, not Edit
                       />
                     </FormControl>
@@ -331,7 +328,6 @@ export function ProductModal({
                       <Input
                         type="number"
                         {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value))}
                       />
                     </FormControl>
                     <FormMessage />

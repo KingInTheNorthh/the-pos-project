@@ -65,21 +65,28 @@ export async function middleware(request: NextRequest) {
 
   // 2. If user IS authenticated
   if (user) {
-    // If trying to access /login or /, redirect to dashboard (or POS based on role later)
-    if (request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname === '/') {
-       // We'll fetch the role from the profile
-       const { data: profile } = await supabase
-         .from('profiles')
-         .select('role')
-         .eq('id', user.id)
-         .single()
+    // If trying to access / or /login, optionally redirect based on role.
+    // IMPORTANT: Only redirect when a profile with a role actually exists;
+    // otherwise, allow access so the user can complete login/profile setup.
+    if (request.nextUrl.pathname === '/' || request.nextUrl.pathname.startsWith('/login')) {
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single()
 
-       const role = profile?.role
+      // If there's no profile yet, don't force a redirect loop – let them stay
+      // on / or /login so the UI can handle onboarding.
+      if (!profile || profileError) {
+        return response
+      }
 
-       if (role === 'CASHIER') {
-         return NextResponse.redirect(new URL('/pos', request.url))
-       }
-       return NextResponse.redirect(new URL('/dashboard', request.url))
+      const role = profile.role
+
+      if (role === 'CASHIER') {
+        return NextResponse.redirect(new URL('/pos', request.url))
+      }
+      return NextResponse.redirect(new URL('/dashboard', request.url))
     }
 
     // Role-based access control
@@ -109,8 +116,10 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - manifest.json (PWA manifest)
+     * - sw.js (service worker)
      * Feel free to modify this pattern to include more paths.
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|manifest.json|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

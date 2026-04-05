@@ -86,13 +86,39 @@ export default function LoginPage() {
       }
 
       if (authData.user) {
-        const { data: profile, error: profileError } = await supabase
+        let { data: profile, error: profileError } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', authData.user.id)
           .single()
 
-        if (profileError) {
+        // If there is no profile row yet (common on fresh projects),
+        // create a sensible default so the rest of the app can work.
+        if (profileError && (profileError.code === 'PGRST116' || profileError.details?.includes('Results contain 0 rows'))) {
+          const { data: createdProfile, error: createError } = await supabase
+            .from('profiles')
+            .insert([
+              {
+                id: authData.user.id,
+                email: authData.user.email,
+                full_name: authData.user.user_metadata?.full_name || authData.user.email,
+                avatar_url: authData.user.user_metadata?.avatar_url || null,
+                role: 'ADMIN',
+              },
+            ])
+            .select('*')
+            .single()
+
+          if (createError || !createdProfile) {
+            toast.error('Failed to create user profile')
+            return
+          }
+
+          profile = createdProfile
+          profileError = null
+        }
+
+        if (profileError || !profile) {
           toast.error('Failed to fetch user profile')
           return
         }

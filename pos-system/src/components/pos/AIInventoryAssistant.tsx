@@ -56,6 +56,14 @@ export function AIInventoryAssistant() {
         }),
       })
 
+      if (!response.ok) {
+        // Try to read error text for debugging, but avoid JSON parse crashes
+        const text = await response.text().catch(() => '')
+        console.error('AI chat request failed:', response.status, text)
+        toast.error('AI assistant is unavailable right now')
+        return
+      }
+
       const data = await response.json()
       
       if (data.error) {
@@ -68,6 +76,7 @@ export function AIInventoryAssistant() {
         setMessages(prev => [...prev, aiMessage])
       }
     } catch (error) {
+      console.error('AI chat network error:', error)
       toast.error('Failed to connect to AI')
     } finally {
       setIsLoading(false)
